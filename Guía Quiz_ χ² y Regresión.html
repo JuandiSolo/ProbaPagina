@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guía Quiz: χ² y Regresión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un formulario de examen bien hecho, claro y directo, de estudiante a estudiante
+   IDEA: la hoja de fórmulas + tabla estadística impresa del curso, pero viva
+   PICTURE: la curva χ² con región crítica movible y la recta de regresión con residuos
+   COLOUR and TYPE: piedra #e7e4df, negro, ladrillo #c8371e, paneles blancos; Schibsted Grotesk
+   LAYOUT: pestañas por modo de estudio; teoría → fórmulas → ejercicios → mecanizar → tablas */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5d5850,#a7a097);--line:light-dark(#cfcac2,#3a3530);--brick:light-dark(#c8371e,#ff6a4d);--ok:light-dark(#1f7a3e,#5fd08a);--soft:light-dark(#f4f1ec,#2b2724);--blue:light-dark(#1d4f91,#7fb0ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,5vw,48px);font-weight:800}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:12px}
+.lead{max-width:70ch;color:var(--mute);margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px)}
+nav a{flex:none;color:var(--bg);text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:600;font-size:15px}
+nav a.on{background:var(--brick);color:#fff}
+.view{display:none}.view.on{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(16px,2.5vw,28px);margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-top:1px solid var(--line)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:10px;width:32px;height:32px;border-radius:50%;background:var(--brick);color:#fff;display:grid;place-items:center;font-weight:700}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;margin:12px 0}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+input,select,button{font:inherit;font-size:16px}
+input[type=number],input[type=text],select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);min-height:44px;width:9em}
+input[type=range]{width:180px;accent-color:var(--brick);min-height:44px}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}button.red{background:var(--brick);border-color:var(--brick);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.big{font-size:clamp(22px,3vw,30px);font-weight:800}
+.stat{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:8px}.stat div{display:grid}.stat small{color:var(--mute);font-size:13px}
+.verdict{font-weight:700;padding:10px 14px;border-radius:8px;margin-top:10px}
+.v-rej{background:color-mix(in srgb,var(--brick) 16%,transparent);color:var(--brick)}.v-no{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th{font-weight:700;background:var(--soft)}td:first-child,th:first-child{text-align:left}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;background:var(--soft);padding:1px 5px;border-radius:4px;font-size:14px}
+pre{background:var(--soft);padding:12px;border-radius:8px;font-size:14px}
+.note{border-left:4px solid var(--brick);padding:8px 14px;background:var(--soft);border-radius:0 8px 8px 0;margin:12px 0}
+.chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);margin-right:6px}
+.chip.r{background:var(--brick);color:#fff;border-color:var(--brick)}
+/* flashcards */
+.card{perspective:1200px;height:300px;cursor:pointer;max-width:720px;margin:0 auto}
+.card .in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.card.flip .in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;padding:24px;display:grid;place-items:center;text-align:center;border:1px solid var(--line);overflow:auto}
+.front{background:var(--panel)}.back{background:var(--ink);color:var(--bg);transform:rotateY(180deg)}
+.back .fn{font-size:14px;opacity:.8;margin-top:10px}
+.front .q{font-size:clamp(20px,3vw,26px);font-weight:700}
+.fbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+/* exercises */
+.ex{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin-bottom:14px}
+.ex>summary{list-style:none;cursor:pointer;padding:16px 20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ex>summary::-webkit-details-marker{display:none}
+.ex>summary h3{margin:0;flex:1 1 260px}.ex .body{padding:0 20px 20px}
+.ex.done>summary h3::after{content:" ✓";color:var(--ok)}
+.step{border-top:1px solid var(--line);padding:10px 0}
+.step>button{min-height:40px;padding:6px 12px;font-size:15px}
+.step .ans{display:none;padding:10px 0 0}.step.show .ans{display:block}.step.show>button{background:transparent;color:var(--ink)}
+.checks{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding:12px;background:var(--soft);border-radius:10px;margin:10px 0}
+.checks input{width:8em;background:var(--panel)}
+.good{outline:2px solid var(--ok)!important}.bad{outline:2px solid var(--brick)!important}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filters button{background:transparent;color:var(--ink)}.filters button.on{background:var(--ink);color:var(--bg)}
+.anova td input{width:7.5em;min-height:38px;padding:4px 8px;text-align:right}
+.hot td[data-f]{cursor:help}.hot td[data-f]:hover{background:color-mix(in srgb,var(--brick) 14%,transparent)}
+.bars{display:grid;gap:6px;margin-top:10px}.bar{display:flex;height:30px;border-radius:6px;overflow:hidden;font-size:13px;color:#fff;font-weight:600}
+.bar span{display:grid;place-items:center;white-space:nowrap;transition:width .3s}
+.mjx{overflow-x:auto;overflow-y:hidden}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+@media(prefers-reduced-motion:reduce){.card .in,.bar span{transition:none}}
+@media(max-width:600px){table{font-size:13px}.card{height:340px}input[type=range]{width:140px}}
+</style>
+<script>
+window.MathJax={tex:{inlineMath:[['$','$']]},svg:{fontCache:'global'},startup:{typeset:false}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async id="mjx"></script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Quiz: Bondad de ajuste χ² y Regresión lineal</h1>
+<p class="lead">Sesiones 14, 15 y 16 · Probabilidad y Estadística I. Entiende el método, memoriza las fórmulas con tarjetas, resuelve todos los ejercicios del curso con verificación de respuestas y mecaniza con problemas generados al azar.</p>
+</div></header>
+<nav><div class="wrap" id="nav">
+<a href="#chi">1 · Teoría χ²</a><a href="#reg">2 · Teoría regresión</a><a href="#formulas">3 · Fórmulas</a><a href="#ejercicios">4 · Ejercicios</a><a href="#mecanizar">5 · Mecanizar</a><a href="#tablas">Tablas</a>
+</div></nav>
+
+<main class="band"><div class="wrap">
+
+<!-- ============ CHI ============ -->
+<section class="view" id="v-chi">
+<div class="grid2">
+<div class="panel">
+<h2>La curva manda: siempre cola derecha</h2>
+<p class="lead">Mueve los grados de libertad, el α y tu estadístico de prueba. La zona roja es la región de rechazo (área α); la zona rayada es el p-value.</p>
+<div class="fig" id="chiFig" style="min-height:280px"><svg id="chiSvg"></svg></div>
+<div class="ctrl">
+<label>gl = m − s − 1 <input type="range" id="cGl" min="1" max="15" value="4"></label>
+<label>α <select id="cA"><option>0.10</option><option selected>0.05</option><option>0.025</option><option>0.01</option></select></label>
+<label>EP <input type="range" id="cEp" min="0" max="40" step="0.01" value="13.68"></label>
+</div>
+<div class="stat" id="chiStat"></div>
+<div id="chiVer"></div>
+</div>
+<div class="panel">
+<h2>Receta de la prueba χ² de bondad de ajuste</h2>
+<ol class="steps">
+<li><b>Hipótesis.</b> $H_0$: los datos siguen $f_X(x)$ (con sus parámetros). $H_1$: los datos <b>no</b> siguen $f_X(x)$.</li>
+<li><b>Clases</b> $A_1,\dots,A_m$ y frecuencias observadas $o_i$. La primera y la última clase deben cubrir todo el soporte (hasta $-\infty$ o $\infty$).</li>
+<li><b>Probabilidad bajo $H_0$:</b> $p_i = P(X\in A_i)=F(b_i)-F(a_i)$ (área bajo la curva). Verifica $\sum p_i=1$.</li>
+<li><b>Esperadas:</b> $e_i = n\,p_i$. Regla práctica usual: $e_i\ge 5$; si no, se agrupan clases.</li>
+<li><b>Estadístico:</b> $EP=\sum_{i=1}^{m}\dfrac{(o_i-np_i)^2}{np_i}\sim\chi^2_{(m-s-1)}$</li>
+<li><b>Decisión:</b> $PC=\chi^2_{1-\alpha,\;m-s-1}$. Si $EP>PC$ (o p-value $<\alpha$) se rechaza $H_0$. $p\text{-value}=P(\chi^2_{m-s-1}>EP)$.</li>
+</ol>
+<div class="note"><b>¿Cuánto vale s?</b> Es el número de parámetros que <b>estimaste con la muestra</b>. Si el enunciado da el parámetro (ej. “Exponencial con λ = 1/20”), s = 0. Si usas $\hat\lambda=1/\bar x$, s = 1. Normal con $\hat\mu,\hat\sigma$ de los datos, s = 2.</div>
+</div>
+</div>
+
+<div class="panel">
+<h2>Las CDF que vas a necesitar para los $p_i$</h2>
+<div class="scroll"><table>
+<tr><th>Distribución</th><th style="text-align:left">$F(x)=P(X\le x)$</th><th style="text-align:left">Notas</th></tr>
+<tr><td>Uniforme $[a,b]$</td><td style="text-align:left">$\dfrac{x-a}{b-a}$</td><td style="text-align:left">Clases de igual ancho ⇒ todos los $p_i$ iguales ($1/m$)</td></tr>
+<tr><td>Exponencial $(\lambda)$</td><td style="text-align:left">$1-e^{-\lambda x}$</td><td style="text-align:left">Media $=1/\lambda$. $P(a&lt;X\le b)=e^{-\lambda a}-e^{-\lambda b}$</td></tr>
+<tr><td>Normal $(\mu,\sigma)$</td><td style="text-align:left">$\Phi\!\left(\frac{x-\mu}{\sigma}\right)$</td><td style="text-align:left">Primera clase desde $-\infty$, última hasta $+\infty$</td></tr>
+<tr><td>Densidad dada $f(x)$</td><td style="text-align:left">$\int_{a}^{b} f(x)\,dx$</td><td style="text-align:left">Ej: $f=2x$ en $[0,1]$ ⇒ $F=x^2$</td></tr>
+</table></div>
+<h3>Ejemplo de clase (caídas de página web, Uniforme[4,14], n = 30)</h3>
+<div id="chiEx"></div>
+<p>gl = 5 − 0 − 1 = 4 · $PC=\chi^2_{0.95,4}=9.49$ · EP = 13.67 &gt; 9.49 ⇒ <b>se rechaza $H_0$</b> (p-value = 0.0084). La duración de las caídas no es Uniforme[4,14].</p>
+<h3>En Excel y en R</h3>
+<pre>Excel: PC = INV.CHICUAD.CD(α; gl)        p-value = DISTR.CHICUAD.CD(EP; gl)
+R:     PC = qchisq(1-α, gl)              p-value = pchisq(EP, gl, lower.tail = FALSE)
+R:     chisq.test(x = obs, p = probs)    # solo si s = 0 (no ajusta gl por parámetros estimados)</pre>
+</div>
+
+<div class="panel">
+<h2>También en la sesión 14: diferencia de proporciones</h2>
+<div class="grid2">
+<div>
+<p>$H_0: p_1-p_2=0$ vs $H_1: p_1-p_2<0$ (o $>$, o $\ne$). Con $\hat p=\dfrac{x_1+x_2}{n_1+n_2}$ (proporción combinada):</p>
+<p>$$Z=\frac{\hat p_1-\hat p_2}{\sqrt{\hat p(1-\hat p)\left(\frac1{n_1}+\frac1{n_2}\right)}}\sim N(0,1)$$</p>
+</div>
+<div>
+<p>Cola izquierda: rechazo si $Z<-z_{1-\alpha}$, p-value $=\Phi(Z)$.<br>Cola derecha: rechazo si $Z>z_{1-\alpha}$, p-value $=1-\Phi(Z)$.<br>Dos colas: rechazo si $|Z|>z_{1-\alpha/2}$, p-value $=2(1-\Phi(|Z|))$.</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ REG ============ -->
+<section class="view" id="v-reg">
+<div class="grid2">
+<div class="panel">
+<h2>MCO: la recta que minimiza los residuos²</h2>
+<p class="lead">Toca el gráfico para agregar puntos. Mira cómo cambian $\hat\beta_1$, la partición $SCT=SCR+SCE$ y el $R^2$.</p>
+<div class="fig" id="regFig" style="min-height:300px"><svg id="regSvg"></svg></div>
+<div class="ctrl">
+<label>Ruido <input type="range" id="rNoise" min="0.2" max="5" step="0.1" value="1.5"></label>
+<button id="rNew">Nuevos datos</button>
+<button class="ghost" id="rRes">Ocultar residuos</button>
+</div>
+<div class="stat" id="regStat"></div>
+<div class="bars" id="regBars"></div>
+</div>
+<div class="panel">
+<h2>Modelo, supuestos y estimadores</h2>
+<p>$$Y_i=\beta_0+\beta_1X_{1i}+\dots+\beta_qX_{qi}+\varepsilon_i,\qquad k=q+1$$</p>
+<p><b>Supuestos:</b> (1) las $X$ son controladas; (2) $E(\varepsilon_i)=0$, $Var(\varepsilon_i)=\sigma^2$; (3) $Cov(\varepsilon_i,\varepsilon_j)=0$; (4) <b>supuesto fuerte:</b> $\varepsilon_i\sim N(0,\sigma^2)$ (se revisa con Shapiro-Wilk sobre los residuos).</p>
+<p><b>Simple:</b> $\displaystyle\hat\beta_1=\frac{S_{XY}}{S_{XX}}=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2},\qquad \hat\beta_0=\bar y-\hat\beta_1\bar x$</p>
+<p>$\hat\sigma^2=MCE=\dfrac{SCE}{n-k}$, $\quad Var(\hat\beta_1)=\dfrac{\hat\sigma^2}{S_{XX}}$. &nbsp;<b>Múltiple:</b> $\hat\beta=(X^TX)^{-1}X^TY$.</p>
+<p><b>Residuo:</b> $e_i=y_i-\hat y_i$ (real menos estimado).</p>
+<div class="note"><b>Interpretar $\hat\beta_j$:</b> “Por cada unidad adicional de $X_j$, se espera que $Y$ cambie en promedio $\hat\beta_j$ unidades, <b>manteniendo constantes las demás variables</b>” (esta última frase solo en RLM). $\hat\beta_0$: valor esperado de $Y$ cuando todas las $X$ valen 0.</div>
+</div>
+</div>
+
+<div class="panel">
+<h2>La tabla ANOVA: pasa el cursor (o toca) cada celda</h2>
+<div class="scroll"><table class="hot" id="anovaMap">
+<tr><th>Fuente</th><th>Suma de cuadrados</th><th>gl</th><th>Media cuadrática</th><th>F</th><th>Sig.</th></tr>
+<tr><td>Regresión</td><td data-f="SCR = Σ(ŷᵢ − ȳ)² = SCT − SCE = R²·SCT">SCR</td><td data-f="glR = q (número de variables X)">q</td><td data-f="MCR = SCR / q">SCR/q</td><td data-f="F = MCR / MCE  ~  F(q, n−k)">MCR/MCE</td><td data-f="p-value = P(F(q,n−k) > F)">P(F&gt;EP)</td></tr>
+<tr><td>Residuo</td><td data-f="SCE = Σ(yᵢ − ŷᵢ)² = MCE·(n−k)">SCE</td><td data-f="glE = n − k = n − q − 1">n − k</td><td data-f="MCE = SCE/(n−k) = σ̂²  (√MCE = error estándar de la estimación)">SCE/(n−k)</td><td></td><td></td></tr>
+<tr><td>Total</td><td data-f="SCT = Σ(yᵢ − ȳ)² = SCR + SCE">SCT</td><td data-f="glT = n − 1 = glR + glE">n − 1</td><td></td><td></td><td></td></tr>
+</table></div>
+<p id="anovaTip" class="note">Toca una celda para ver de dónde sale.</p>
+<div class="grid2">
+<div>
+<h3>Prueba de significancia global (F)</h3>
+<p>$H_0:\beta_1=\beta_2=\dots=\beta_q=0$ (modelo no significativo)<br>$H_1:$ algún $\beta_j\neq0$</p>
+<p>$$EP=\frac{SCR/q}{SCE/(n-k)}\sim F_{q,\;n-k}$$</p>
+<p>Siempre cola derecha: rechazo si $EP>F_{1-\alpha;\,q,\,n-k}$.</p>
+</div>
+<div>
+<h3>Prueba de significancia individual (t)</h3>
+<p>$H_0:\beta_j=0$ vs $H_1:\beta_j\ne0$</p>
+<p>$$EP=\frac{\hat\beta_j}{de(\hat\beta_j)}\sim t_{n-k}$$</p>
+<p>Dos colas: rechazo si $|EP|>t_{1-\alpha/2,\,n-k}$. p-value $=2P(t_{n-k}>|EP|)$.<br>IC: $\hat\beta_j\pm t_{1-\alpha/2,\,n-k}\cdot de(\hat\beta_j)$</p>
+</div>
+</div>
+<div class="grid2">
+<div>
+<h3>Coeficiente de determinación</h3>
+<p>$$R^2=\frac{SCR}{SCT}=1-\frac{SCE}{SCT}$$ “El $R^2\cdot100\%$ de la variabilidad de $Y$ es explicada por el modelo (por las $X$)”. En RLS: $R=|r|$ y $t^2=F$.</p>
+<p>$R^2$ ajustado $=1-\dfrac{SCE/(n-k)}{SCT/(n-1)}$</p>
+</div>
+<div>
+<h3>Leer la salida de R: <code>summary(lm(y ~ x1 + x2))</code></h3>
+<div class="scroll"><table>
+<tr><th>En R</th><th style="text-align:left">Significa</th></tr>
+<tr><td>Estimate</td><td style="text-align:left">$\hat\beta_j$</td></tr>
+<tr><td>Std. Error</td><td style="text-align:left">$de(\hat\beta_j)$</td></tr>
+<tr><td>t value / Pr(&gt;|t|)</td><td style="text-align:left">EP individual y su p-value</td></tr>
+<tr><td>Residual standard error</td><td style="text-align:left">$\sqrt{MCE}$, con $n-k$ gl</td></tr>
+<tr><td>Multiple R-squared</td><td style="text-align:left">$R^2$</td></tr>
+<tr><td>F-statistic on q and n−k DF</td><td style="text-align:left">Prueba global y su p-value</td></tr>
+</table></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ============ FORMULAS ============ -->
+<section class="view" id="v-formulas">
+<div class="panel">
+<h2>Tarjetas para memorizar</h2>
+<p class="lead">Intenta decir la fórmula en voz alta, luego toca la tarjeta para voltearla. Marca “Me la sé” o “Repasar”: las de repasar vuelven al mazo.</p>
+<div class="filters" id="fcFil"></div>
+<div class="card" id="fc"><div class="in"><div class="face front"><div><div class="chip" id="fcTag"></div><div class="q" id="fcQ"></div><p style="color:var(--mute);font-size:14px">Toca para voltear</p></div></div><div class="face back"><div><div id="fcA" class="mjx"></div><div class="fn" id="fcN"></div></div></div></div></div>
+<div class="fbar"><button class="ghost" id="fcPrev">← Anterior</button><button class="red" id="fcNo">Repasar</button><button id="fcYes" style="background:var(--ok);border-color:var(--ok);color:#fff">Me la sé</button><button class="ghost" id="fcNext">Siguiente →</button><button class="ghost" id="fcShuf">Barajar</button></div>
+<p style="text-align:center;color:var(--mute)" id="fcProg"></p>
+</div>
+<div class="panel">
+<h2>Hoja de fórmulas completa</h2>
+<div class="scroll"><table id="fsheet"></table></div>
+</div>
+</section>
+
+<!-- ============ EJERCICIOS ============ -->
+<section class="view" id="v-ejercicios">
+<div class="panel" style="padding-bottom:12px">
+<h2>Todos los ejercicios del curso</h2>
+<p class="lead">Lee el enunciado, resuélvelo en papel, escribe tus números en las casillas y presiona <b>Verificar</b> (tolerancia ±2% por redondeo). Si te trabas, abre los pasos uno a uno. <span id="exProg"></span></p>
+<div class="filters" id="exFil" style="margin-top:12px"></div>
+</div>
+<div id="exList"></div>
+</section>
+
+<!-- ============ MECANIZAR ============ -->
+<section class="view" id="v-mecanizar">
+<div class="panel">
+<h2>Completa la tabla ANOVA (infinitos problemas)</h2>
+<p class="lead">El clásico del parcial: te dan unas celdas y debes llenar el resto. Usa α = 0.05.</p>
+<div id="anGiven" class="note"></div>
+<div class="scroll"><table class="anova" id="anT"></table></div>
+<div class="ctrl"><button id="anChk">Verificar</button><button class="ghost" id="anSol">Ver solución</button><button class="red" id="anNew">Nuevo problema</button></div>
+<div id="anOut"></div>
+</div>
+<div class="panel">
+<h2>Prueba χ² de bondad de ajuste al azar</h2>
+<div id="gfGiven"></div>
+<div class="scroll"><table class="anova" id="gfT"></table></div>
+<div class="checks" id="gfC"></div>
+<div class="ctrl"><button id="gfChk">Verificar</button><button class="ghost" id="gfSol">Ver solución</button><button class="red" id="gfNew">Nuevo problema</button></div>
+<div id="gfOut"></div>
+</div>
+<div class="panel">
+<h2>Significancia individual e IC de un coeficiente</h2>
+<div id="tcGiven" class="note"></div>
+<div class="checks" id="tcC"></div>
+<div class="ctrl"><button id="tcChk">Verificar</button><button class="ghost" id="tcSol">Ver solución</button><button class="red" id="tcNew">Nuevo problema</button></div>
+<div id="tcOut"></div>
+</div>
+</section>
+
+<!-- ============ TABLAS ============ -->
+<section class="view" id="v-tablas">
+<div class="panel">
+<h2>Calculadora de valores críticos y p-values</h2>
+<p class="lead">Reemplaza las tablas del libro. Úsala para revisar, pero en el quiz practica con Excel o R.</p>
+<div class="grid2">
+<div>
+<h3>χ²</h3><div class="ctrl"><label>gl <input type="number" id="k1" value="4"></label><label>α <input type="number" id="k1a" value="0.05" step="0.005"></label><label>EP <input type="number" id="k1e" value="13.68"></label></div><div id="k1o" class="stat"></div>
+<h3>t de Student</h3><div class="ctrl"><label>gl <input type="number" id="k2" value="30"></label><label>α <input type="number" id="k2a" value="0.05" step="0.005"></label><label>EP <input type="number" id="k2e" value="8"></label></div><div id="k2o" class="stat"></div>
+</div>
+<div>
+<h3>F</h3><div class="ctrl"><label>gl₁ <input type="number" id="k3" value="3"></label><label>gl₂ <input type="number" id="k3b" value="30"></label><label>α <input type="number" id="k3a" value="0.05" step="0.005"></label><label>EP <input type="number" id="k3e" value="40"></label></div><div id="k3o" class="stat"></div>
+<h3>Normal estándar</h3><div class="ctrl"><label>α <input type="number" id="k4a" value="0.05" step="0.005"></label><label>z <input type="number" id="k4e" value="-1.854"></label></div><div id="k4o" class="stat"></div>
+</div>
+</div>
+<pre>Excel:  INV.T(1-α/2; gl)   INV.F.CD(α; gl1; gl2)   DISTR.F.CD(F; gl1; gl2)   DISTR.NORM.ESTAND.N(z; VERDADERO)
+R:      qt(1-α/2, gl)      qf(1-α, gl1, gl2)       pf(F, gl1, gl2, lower.tail=FALSE)   pnorm(z)</pre>
+</div>
+</section>
+
+</div></main>
+
+<script>
+{
+const R=String.raw;
+const $=s=>document.querySelector(s);
+const fmt=(x,d=4)=>{if(!isFinite(x))return '∞';const a=Math.abs(x);if(a!==0&&(a<1e-4||a>=1e7))return x.toExponential(3);return (+x.toFixed(d)).toString()};
+const tex=el=>{if(window.MathJax&&MathJax.typesetPromise){MathJax.typesetClear&&MathJax.typesetClear([el]);MathJax.typesetPromise([el]).catch(()=>{})}};
+/* ---------- distribuciones ---------- */
+function lgam(x){const g=7,c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgam(1-x);x-=1;let a=c[0];const t=x+g+0.5;for(let i=1;i<9;i++)a+=c[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function gP(a,x){if(x<=0)return 0;if(x<a+1){let s=1/a,t=s;for(let n=1;n<500;n++){t*=x/(a+n);s+=t;if(Math.abs(t)<Math.abs(s)*1e-15)break}return s*Math.exp(-x+a*Math.log(x)-lgam(a))}let b=x+1-a,c=1e300,d=1/b,h=d;for(let i=1;i<500;i++){const an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}return 1-Math.exp(-x+a*Math.log(x)-lgam(a))*h}
+function bcf(a,b,x){let qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-300)d=1e-300;d=1/d;let h=d;for(let m=1;m<500;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<1e-15)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*bcf(a,b,x)/a:1-bt*bcf(b,a,1-x)/b}
+const chiC=(x,k)=>gP(k/2,x/2);
+const tC=(t,v)=>{const p=0.5*ibeta(v/(v+t*t),v/2,0.5);return t>0?1-p:p};
+const fC=(f,a,b)=>f<=0?0:ibeta(a*f/(a*f+b),a/2,b/2);
+const zC=z=>z<0?0.5*(1-gP(0.5,z*z/2)):0.5*(1+gP(0.5,z*z/2));
+const inv=(cdf,p,lo,hi)=>{for(let i=0;i<200;i++){const m=(lo+hi)/2;cdf(m)<p?lo=m:hi=m}return (lo+hi)/2};
+const chiQ=(p,k)=>inv(x=>chiC(x,k),p,0,500);
+const tQ=(p,v)=>inv(x=>tC(x,v),p,-200,200);
+const fQ=(p,a,b)=>inv(x=>fC(x,a,b),p,0,2000);
+const zQ=p=>inv(zC,p,-10,10);
+const chiPdf=(x,k)=>x<=0?0:Math.exp((k/2-1)*Math.log(x)-x/2-(k/2)*Math.log(2)-lgam(k/2));
+/* ---------- tabla χ² genérica ---------- */
+function gofTable(labels,o,p,dec=3){const n=o.reduce((a,b)=>a+b,0);let EP=0;const rows=o.map((oi,i)=>{const e=n*p[i],c=(oi-e)**2/e;EP+=c;return `<tr><td>${labels[i]}</td><td>${oi}</td><td>${fmt(p[i],4)}</td><td>${fmt(e,dec)}</td><td>${fmt(oi-e,dec)}</td><td>${fmt((oi-e)**2,dec)}</td><td>${fmt(c,4)}</td></tr>`}).join('');
+return {EP,n,html:`<div class="scroll"><table><tr><th>Clase</th><th>oᵢ</th><th>pᵢ</th><th>eᵢ = n·pᵢ</th><th>oᵢ − eᵢ</th><th>(oᵢ − eᵢ)²</th><th>(oᵢ − eᵢ)²/eᵢ</th></tr>${rows}<tr><th>Total</th><th>${n}</th><th>${fmt(p.reduce((a,b)=>a+b,0),4)}</th><th>${n}</th><th></th><th></th><th>EP = ${fmt(EP,4)}</th></tr></table></div>`}}
+const expP=(b,l)=>b.slice(0,-1).map((a,i)=>Math.exp(-l*a)-(isFinite(b[i+1])?Math.exp(-l*b[i+1]):0));
+const nrmP=(b,m,s)=>b.slice(0,-1).map((a,i)=>zC((b[i+1]-m)/s)-zC((a-m)/s));
+const tbl=(h,rows)=>`<div class="scroll"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const decide=(rej,txt)=>`<div class="verdict ${rej?'v-rej':'v-no'}">${rej?'Se rechaza H₀':'No se rechaza H₀'} — ${txt}</div>`;
+
+/* ---------- vistas ---------- */
+const views=['chi','reg','formulas','ejercicios','mecanizar','tablas'];
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h='chi';views.forEach(v=>$('#v-'+v).classList.toggle('on',v===h));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h));if(h==='chi')drawChi();if(h==='reg')drawReg();tex($('#v-'+h))}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+
+/* ---------- χ² interactivo ---------- */
+const chiSvg=$('#chiSvg');
+function drawChi(){const k=+$('#cGl').value,a=+$('#cA').value,EP=+$('#cEp').value;const W=chiSvg.clientWidth,H=chiSvg.clientHeight;if(!W)return;
+const pc=chiQ(1-a,k),pv=1-chiC(EP,k);const xmax=Math.max(pc*1.5,k+5*Math.sqrt(2*k),EP*1.1);
+let ymax=0;const N=240,pts=[];for(let i=0;i<=N;i++){const x=xmax*i/N,y=chiPdf(Math.max(x,1e-6),k);pts.push([x,y]);if(isFinite(y)&&x>0.05*xmax/N)ymax=Math.max(ymax,y)}ymax=Math.min(ymax,k<=2?0.6:ymax)*1.12;
+const L=34,Rr=12,T=14,B=30,X=x=>L+(W-L-Rr)*x/xmax,Y=y=>H-B-(H-B-T)*Math.min(y,ymax)/ymax;
+const path=f=>pts.filter(p=>f(p[0])).map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+const area=(x0)=>{const s=pts.filter(p=>p[0]>=x0);if(!s.length)return'';return `M${X(x0)},${Y(0)}`+s.map(p=>`L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')+`L${X(xmax)},${Y(0)}Z`};
+const ticks=[];const step=xmax>60?20:xmax>25?5:xmax>10?2:1;for(let t=0;t<=xmax;t+=step)ticks.push(`<text x="${X(t)}" y="${H-10}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".7">${t}</text>`);
+chiSvg.innerHTML=`<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--blue)" stroke-width="2"/></pattern></defs>
+<path d="${area(pc)}" fill="var(--brick)" opacity=".55"/><path d="${area(EP)}" fill="url(#hat)"/>
+<path d="${path(()=>true)}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+<line x1="${L}" x2="${W-Rr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)"/>${ticks.join('')}
+<line x1="${X(pc)}" x2="${X(pc)}" y1="${T}" y2="${Y(0)}" stroke="var(--brick)" stroke-width="2" stroke-dasharray="5 4"/>
+<text x="${X(pc)+4}" y="${T+12}" font-size="13" fill="var(--brick)" font-weight="700">PC ${fmt(pc,3)}</text>
+<line x1="${X(EP)}" x2="${X(EP)}" y1="${T+22}" y2="${Y(0)}" stroke="var(--blue)" stroke-width="2.5"/>
+<text x="${X(EP)+(X(EP)>W*0.75?-4:4)}" y="${T+36}" font-size="13" fill="var(--blue)" font-weight="700" text-anchor="${X(EP)>W*0.75?'end':'start'}">EP ${fmt(EP,2)}</text>`;
+$('#chiStat').innerHTML=`<div><small>Punto crítico χ²(${fmt(1-a,3)}, ${k})</small><span class="big">${fmt(pc,3)}</span></div><div><small>p-value = P(χ²${k} &gt; EP)</small><span class="big">${fmt(pv,4)}</span></div>`;
+$('#chiVer').innerHTML=decide(EP>pc,EP>pc?`EP > PC y p-value < α: los datos no se ajustan a la distribución.`:`EP < PC y p-value > α: no hay evidencia para decir que no se ajustan.`)}
+['cGl','cA','cEp'].forEach(i=>$('#'+i).addEventListener('input',drawChi));
+const chiRO=new ResizeObserver(drawChi);chiRO.observe(chiSvg);
+$('#chiEx').innerHTML=gofTable(['4 ≤ X ≤ 6','6 < X ≤ 8','8 < X ≤ 10','10 < X ≤ 12','12 < X ≤ 14'],[2,3,13,8,4],[.2,.2,.2,.2,.2],2).html;
+
+/* ---------- regresión interactiva ---------- */
+let rp=[],showRes=true;const regSvg=$('#regSvg');
+function newData(){const s=+$('#rNoise').value;rp=[];const b0=1+Math.random()*3,b1=0.4+Math.random()*0.8;for(let i=0;i<18;i++){const x=Math.random()*10;const g=Math.sqrt(-2*Math.log(Math.random()+1e-9))*Math.cos(2*Math.PI*Math.random());rp.push([x,b0+b1*x+s*g])}drawReg()}
+function fitR(){const n=rp.length,xm=rp.reduce((a,p)=>a+p[0],0)/n,ym=rp.reduce((a,p)=>a+p[1],0)/n;let sxx=0,sxy=0,sct=0;rp.forEach(([x,y])=>{sxx+=(x-xm)**2;sxy+=(x-xm)*(y-ym);sct+=(y-ym)**2});const b1=sxy/sxx,b0=ym-b1*xm;let sce=0;rp.forEach(([x,y])=>sce+=(y-b0-b1*x)**2);return{n,b0,b1,sct,sce,scr:sct-sce,sxx,ym}}
+function drawReg(){const W=regSvg.clientWidth,H=regSvg.clientHeight;if(!W||rp.length<3)return;const f=fitR();const ys=rp.map(p=>p[1]);const y0=Math.min(0,...ys)-1,y1=Math.max(...ys)+1;
+const L=34,Rr=10,T=10,B=26,X=x=>L+(W-L-Rr)*x/10,Y=y=>H-B-(H-B-T)*(y-y0)/(y1-y0);regSvg._inv=(px,py)=>[(px-L)*10/(W-L-Rr),y0+(H-B-py)*(y1-y0)/(H-B-T)];
+let g='';for(let t=0;t<=10;t+=2)g+=`<text x="${X(t)}" y="${H-8}" font-size="12" text-anchor="middle" fill="currentColor" opacity=".7">${t}</text>`;
+g+=`<line x1="${L}" x2="${W-Rr}" y1="${H-B}" y2="${H-B}" stroke="var(--ink)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H-B}" stroke="var(--ink)"/>`;
+g+=`<line x1="${X(0)}" x2="${X(10)}" y1="${Y(f.ym)}" y2="${Y(f.ym)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${W-Rr-4}" y="${Y(f.ym)-5}" text-anchor="end" font-size="12" fill="var(--mute)">ȳ</text>`;
+if(showRes)rp.forEach(([x,y])=>g+=`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(y)}" y2="${Y(f.b0+f.b1*x)}" stroke="var(--brick)" stroke-width="2"/>`);
+g+=`<line x1="${X(0)}" x2="${X(10)}" y1="${Y(f.b0)}" y2="${Y(f.b0+f.b1*10)}" stroke="var(--blue)" stroke-width="3"/>`;
+rp.forEach(([x,y])=>g+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5.5" fill="var(--ink)" stroke="var(--panel)" stroke-width="1.5"/>`);
+regSvg.innerHTML=g;const R2=f.scr/f.sct,k=2,mce=f.sce/(f.n-k),se=Math.sqrt(mce/f.sxx),t=f.b1/se;
+$('#regStat').innerHTML=`<div><small>Recta estimada</small><span class="big">ŷ = ${fmt(f.b0,2)} ${f.b1<0?'−':'+'} ${fmt(Math.abs(f.b1),3)}x</span></div><div><small>R²</small><span class="big">${fmt(R2,3)}</span></div><div><small>t de β̂₁ (gl ${f.n-2})</small><span class="big">${fmt(t,2)}</span></div><div><small>F = t²</small><span class="big">${fmt(t*t,2)}</span></div><div><small>n</small><span class="big">${f.n}</span></div>`;
+const pr=Math.max(0,Math.min(100,R2*100));$('#regBars').innerHTML=`<small style="color:var(--mute)">SCT = ${fmt(f.sct,2)} se parte en:</small><div class="bar"><span style="width:${pr}%;background:var(--blue)">${pr>18?'SCR '+fmt(f.scr,1):''}</span><span style="width:${100-pr}%;background:var(--brick)">${100-pr>18?'SCE '+fmt(f.sce,1):''}</span></div>`}
+regSvg.addEventListener('click',e=>{const r=regSvg.getBoundingClientRect();const [x,y]=regSvg._inv(e.clientX-r.left,e.clientY-r.top);if(x>=0&&x<=10){rp.push([x,y]);drawReg()}});
+$('#rNew').onclick=newData;$('#rNoise').addEventListener('change',newData);$('#rRes').onclick=e=>{showRes=!showRes;e.target.textContent=showRes?'Ocultar residuos':'Mostrar residuos';drawReg()};
+const regRO=new ResizeObserver(drawReg);regRO.observe(regSvg);newData();
+document.querySelectorAll('#anovaMap td[data-f]').forEach(td=>{const f=()=>$('#anovaTip').textContent=td.dataset.f;td.addEventListener('mouseenter',f);td.addEventListener('click',f)});
+
+/* ---------- tarjetas ---------- */
+const FC=[
+['χ²','Estadístico de prueba de bondad de ajuste',R`$$EP=\sum_{i=1}^{m}\frac{(o_i-np_i)^2}{np_i}$$`,'oᵢ observada, npᵢ esperada bajo H₀'],
+['χ²','Distribución del EP y grados de libertad',R`$$EP\sim\chi^2_{(m-s-1)}$$`,'m = # clases, s = # parámetros estimados con la muestra'],
+['χ²','¿Qué es pᵢ?',R`$$p_i=P(X\in A_i\mid H_0)=F(b_i)-F(a_i)$$`,'Área bajo la curva en la clase; Σpᵢ = 1'],
+['χ²','Punto crítico y regla de decisión',R`$$PC=\chi^2_{1-\alpha,\,m-s-1}\qquad EP>PC\Rightarrow \text{Rechazo }H_0$$`,'Siempre prueba de cola derecha'],
+['χ²','p-value de la prueba χ²',R`$$p\text{-value}=P(\chi^2_{m-s-1}>EP)$$`,'p-value < α ⇒ rechazo'],
+['χ²','P(a < X ≤ b) para una Exponencial(λ)',R`$$e^{-\lambda a}-e^{-\lambda b}$$`,'Media = 1/λ ⇒ si estimas λ̂ = 1/x̄, s = 1'],
+['χ²','Z para diferencia de proporciones',R`$$Z=\frac{\hat p_1-\hat p_2}{\sqrt{\hat p(1-\hat p)\left(\frac{1}{n_1}+\frac{1}{n_2}\right)}},\quad \hat p=\frac{x_1+x_2}{n_1+n_2}$$`,'Bajo H₀: p₁ − p₂ = 0'],
+['RLS','Pendiente por MCO',R`$$\hat\beta_1=\frac{S_{XY}}{S_{XX}}=\frac{\sum(x_i-\bar x)(y_i-\bar y)}{\sum(x_i-\bar x)^2}$$`,'= Cov(x,y)/Var(x)'],
+['RLS','Intercepto por MCO',R`$$\hat\beta_0=\bar y-\hat\beta_1\bar x$$`,'La recta pasa por (x̄, ȳ)'],
+['RLS','Varianza de β̂₁ en regresión simple',R`$$Var(\hat\beta_1)=\frac{\hat\sigma^2}{S_{XX}},\quad \hat\sigma^2=MCE$$`,'de(β̂₁) = √Var(β̂₁)'],
+['ANOVA','Descomposición de la variabilidad',R`$$SCT=SCR+SCE$$`,'Total = explicada + no explicada'],
+['ANOVA','Grados de libertad de la ANOVA',R`$$gl_R=q,\quad gl_E=n-k,\quad gl_T=n-1,\quad k=q+1$$`,'q = # variables explicativas'],
+['ANOVA','Medias cuadráticas',R`$$MCR=\frac{SCR}{q}\qquad MCE=\frac{SCE}{n-k}=\hat\sigma^2$$`,'√MCE = error estándar de la estimación'],
+['ANOVA','Estadístico F (significancia global)',R`$$F=\frac{MCR}{MCE}\sim F_{q,\,n-k}$$`,'H₀: β₁ = … = β_q = 0. Cola derecha'],
+['ANOVA','Coeficiente de determinación',R`$$R^2=\frac{SCR}{SCT}=1-\frac{SCE}{SCT}$$`,'% de la variabilidad de Y explicada por el modelo'],
+['ANOVA','Despejar SCE si te dan SCT y F',R`$$SCE=\frac{SCT}{1+F\cdot q/(n-k)}$$`,'Sale de F = (SCR/q)/(SCE/(n−k)) y SCR = SCT − SCE'],
+['RLM','Estadístico t individual',R`$$t=\frac{\hat\beta_j}{de(\hat\beta_j)}\sim t_{n-k}$$`,'H₀: βⱼ = 0. Rechazo si |t| > t₁₋α/₂, n−k'],
+['RLM','Intervalo de confianza para βⱼ',R`$$\hat\beta_j\pm t_{1-\alpha/2,\;n-k}\cdot de(\hat\beta_j)$$`,'Si el IC no contiene 0 ⇒ βⱼ significativo'],
+['RLM','Residuo de una observación',R`$$e_i=y_i-\hat y_i$$`,'Real menos estimado'],
+['RLM','Estimador matricial',R`$$\hat\beta=(X^TX)^{-1}X^TY$$`,'X es n × k con una columna de unos'],
+['RLM','Relación t y F en regresión simple',R`$$F=t^2\quad(q=1)$$`,'Y R = |r|, R² = r²'],
+['IC','IC para μ con σ conocida y tamaño de muestra',R`$$\bar X\pm z_{1-\alpha/2}\frac{\sigma}{\sqrt n},\qquad n=\left(\frac{z_{1-\alpha/2}\,\sigma}{E}\right)^2$$`,'Redondea n hacia arriba'],
+['IC','IC para σ²',R`$$\left[\frac{(n-1)S^2}{\chi^2_{1-\alpha/2,\,n-1}};\ \frac{(n-1)S^2}{\chi^2_{\alpha/2,\,n-1}}\right]$$`,'El χ² grande va en el límite inferior'],
+['IC','IC para σ²ₓ/σ²ᵧ',R`$$\left[\frac{S_X^2}{S_Y^2}F_{n_Y-1,\,n_X-1,\,\alpha/2};\ \frac{S_X^2}{S_Y^2}F_{n_Y-1,\,n_X-1,\,1-\alpha/2}\right]$$`,'¡Ojo con el orden de los gl!'],
+['IC','Prueba t para μ con σ desconocida',R`$$t=\frac{\bar X-\mu_0}{S/\sqrt n}\sim t_{n-1}$$`,''],
+['IC','IC para aX̄ − bȲ con varianzas conocidas',R`$$a\bar X-b\bar Y\pm z_{1-\alpha/2}\sqrt{\frac{a^2\sigma_X^2}{n_X}+\frac{b^2\sigma_Y^2}{n_Y}}$$`,'']];
+let fcDeck=[],fcI=0,fcTag='Todas',known=new Set();try{known=new Set(JSON.parse(localStorage.getItem('fcKnown')||'[]'))}catch(e){}
+const tags=['Todas','Pendientes',...new Set(FC.map(f=>f[0]))];
+$('#fcFil').innerHTML=tags.map(t=>`<button data-t="${t}">${t}</button>`).join('');
+function buildDeck(){fcDeck=FC.map((f,i)=>i).filter(i=>fcTag==='Todas'||(fcTag==='Pendientes'?!known.has(i):FC[i][0]===fcTag));fcI=0;document.querySelectorAll('#fcFil button').forEach(b=>b.classList.toggle('on',b.dataset.t===fcTag));showFc()}
+function showFc(){const c=$('#fc');c.classList.remove('flip');if(!fcDeck.length){$('#fcQ').textContent='¡Te sabes todas las de este grupo!';$('#fcA').innerHTML='';$('#fcN').textContent='';$('#fcTag').textContent='';$('#fcProg').textContent='';return}const f=FC[fcDeck[fcI]];$('#fcTag').textContent=f[0];$('#fcQ').textContent=f[1];$('#fcA').innerHTML=f[2];$('#fcN').textContent=f[3];tex($('#fcA'));$('#fcProg').textContent=`Tarjeta ${fcI+1} de ${fcDeck.length} · Dominadas: ${known.size} de ${FC.length}`}
+const saveK=()=>{try{localStorage.setItem('fcKnown',JSON.stringify([...known]))}catch(e){}};
+$('#fc').onclick=()=>$('#fc').classList.toggle('flip');
+$('#fcNext').onclick=()=>{if(fcDeck.length){fcI=(fcI+1)%fcDeck.length;showFc()}};
+$('#fcPrev').onclick=()=>{if(fcDeck.length){fcI=(fcI-1+fcDeck.length)%fcDeck.length;showFc()}};
+$('#fcYes').onclick=()=>{if(!fcDeck.length)return;known.add(fcDeck[fcI]);saveK();if(fcTag==='Pendientes'){fcDeck.splice(fcI,1);if(fcI>=fcDeck.length)fcI=0}else fcI=(fcI+1)%fcDeck.length;showFc()};
+$('#fcNo').onclick=()=>{if(!fcDeck.length)return;known.delete(fcDeck[fcI]);saveK();fcI=(fcI+1)%fcDeck.length;showFc()};
+$('#fcShuf').onclick=()=>{for(let i=fcDeck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[fcDeck[i],fcDeck[j]]=[fcDeck[j],fcDeck[i]]}fcI=0;showFc()};
+$('#fcFil').onclick=e=>{if(e.target.dataset.t){fcTag=e.target.dataset.t;buildDeck()}};
+addEventListener('keydown',e=>{if(!$('#v-formulas').classList.contains('on')||e.target.matches('input,select'))return;if(e.key==='ArrowRight')$('#fcNext').click();if(e.key==='ArrowLeft')$('#fcPrev').click();if(e.key===' '){e.preventDefault();$('#fc').click()}});
+$('#fsheet').innerHTML='<tr><th>Tema</th><th style="text-align:left">Qué</th><th style="text-align:left">Fórmula</th></tr>'+FC.map(f=>`<tr><td>${f[0]}</td><td style="text-align:left;white-space:normal">${f[1]}</td><td style="text-align:left">${f[2].replace(/\$\$/g,'$')}</td></tr>`).join('');
+buildDeck();
+
+/* ---------- ejercicios ---------- */
+const g1=gofTable(['0 ≤ x ≤ 1/4','1/4 < x ≤ 1/2','1/2 < x ≤ 1'],[6,18,56],[1/16,3/16,12/16]);
+const Fp=x=>12/245*(-(x**3)/3+x*x/2+9*x);const b3=[0,.5,1,1.5,2,2.5];const g3=gofTable(['[0, 0.5]','(0.5, 1]','(1, 1.5]','(1.5, 2]','(2, 2.5]'],[21,19,30,28,25],b3.slice(0,-1).map((a,i)=>Fp(b3[i+1])-Fp(a)));
+const b4=[-Infinity,3.2,3.4,3.6,3.8,4.0,4.2,4.4,Infinity];const g4=gofTable(['≤ 3.2','(3.2, 3.4]','(3.4, 3.6]','(3.6, 3.8]','(3.8, 4.0]','(4.0, 4.2]','(4.2, 4.4]','> 4.4'],[7,8,30,45,48,25,10,7],nrmP(b4,3.75,.35));
+const b5=[0,3.1,6.2,9.3,12.4,15.5,18.6,21.7,24.8,27.9,Infinity];const lab5=b5.slice(0,-1).map((a,i)=>`[${a}; ${isFinite(b5[i+1])?b5[i+1]:'∞'}]`);const g5=gofTable(lab5,[141,105,64,49,31,27,25,22,18,20],expP(b5,1/10.3));
+const b6=[0,5.8,11.6,17.4,23.2,29,34.8,40.6,46.4,52.2,Infinity];const lab6=b6.slice(0,-1).map((a,i)=>`[${a}; ${isFinite(b6[i+1])?b6[i+1]:'∞'}]`);const g6=gofTable(lab6,[124,91,69,52,39,22,17,12,8,21],expP(b6,1/20));
+const g7=gofTable(['< 10','10 – 25','25 – 45','≥ 45'],[67,51,17,5],expP([0,10,25,45,Infinity],1/14));
+const g0=gofTable(['4 ≤ X ≤ 6','6 < X ≤ 8','8 < X ≤ 10','10 < X ≤ 12','12 < X ≤ 14'],[2,3,13,8,4],[.2,.2,.2,.2,.2]);
+const ftab=(l,o)=>tbl(['Clase','Frecuencia'],l.map((x,i)=>[x,o[i]]));
+
+const EX=[
+/* ---------- Bondad de ajuste ---------- */
+{t:'χ²',src:'Sesión 14 · Ejemplo',title:'Caídas de una página web: ¿Uniforme[4, 14]?',
+en:R`<p>Muestra de 30 caídas. ¿Puede admitirse que la duración X (min) es Uniforme en [4, 14] con α = 0.05?</p>`+ftab(['4 ≤ X ≤ 6','6 < X ≤ 8','8 < X ≤ 10','10 < X ≤ 12','12 < X ≤ 14'],[2,3,13,8,4]),
+ck:[['EP',g0.EP],['gl',4],['PC',chiQ(.95,4)],['p-value',1-chiC(g0.EP,4)]],
+st:[['Hipótesis',R`$H_0$: X ~ Uniforme[4,14]. $H_1$: X no sigue esa distribución.`],['pᵢ',R`Clases de igual longitud (2 min) en un rango de 10 ⇒ $p_i=2/10=0.2$, $e_i=30(0.2)=6$.`],['Tabla y EP',g0.html],['Decisión',R`gl = 5 − 0 − 1 = 4, PC = 9.488. EP = 13.67 > 9.488 ⇒ rechazo. p-value = 0.0084.`+decide(true,'la duración de las caídas NO es Uniforme[4,14].')]]},
+{t:'χ²',src:'Sesión 14 · Ejercicio',title:'¿La VA sigue f(x) = 2x en [0, 1]?',
+en:R`<p>Muestra de tamaño 80, α = 2.5%.</p>`+ftab(['0 ≤ x ≤ 1/4','1/4 < x ≤ 1/2','1/2 < x ≤ 1'],[6,18,56]),
+ck:[['p₁',1/16],['EP',g1.EP],['PC',chiQ(.975,2)],['p-value',1-chiC(g1.EP,2)]],
+st:[['pᵢ',R`$F(x)=x^2$ ⇒ $p_1=(1/4)^2=1/16$, $p_2=1/4-1/16=3/16$, $p_3=1-1/4=12/16$. (Respuesta C)`],['Tabla',g1.html],['Decisión',R`gl = 3 − 0 − 1 = 2. $PC=\chi^2_{0.975,2}=7.378$. EP = 1.067 < 7.378, p-value = 0.587.`+decide(false,'es válido aceptar que la población sigue f(x) = 2x.')]]},
+{t:'χ²',src:'Clase S14 · Punto 1',title:'Tiempo de producción de acoples (densidad polinómica)',
+en:R`<p>n = 123 piezas. ¿El tiempo (horas) se ajusta a $f_X(x)=\frac{12}{245}(-x^2+x+9)$, $0\le x\le2.5$? α = 0.05.</p>`+ftab(['[0, 0.5]','(0.5, 1]','(1, 1.5]','(1.5, 2]','(2, 2.5]'],[21,19,30,28,25]),
+ck:[['p₁',g3.EP&&Fp(.5)],['EP',g3.EP],['PC',chiQ(.95,4)],['p-value',1-chiC(g3.EP,4)]],
+st:[['Hipótesis',R`$H_0$: el tiempo sigue $f_X(x)$. $H_1$: no la sigue.`],['CDF',R`$F(x)=\frac{12}{245}\left(-\frac{x^3}{3}+\frac{x^2}{2}+9x\right)$. Comprueba: $F(2.5)=1$. Luego $p_i=F(b_i)-F(a_i)$.`],['Tabla',g3.html],['Decisión',R`gl = 5 − 0 − 1 = 4, PC = 9.488. EP = ${fmt(g3.EP,3)} < 9.488, p-value = ${fmt(1-chiC(g3.EP,4),4)}.`+decide(false,'los tiempos de producción se pueden modelar con esa densidad.')]]},
+{t:'χ²',src:'Clase S14 · Punto 2',title:'Tiempo de ciclo de ensamblaje: ¿Normal(3.75, 0.35)?',
+en:R`<p>n = 180 componentes. Un consultor afirma que X ~ N(μ = 3.75, σ = 0.35). α = 0.05.</p>`+ftab(['≤ 3.2','(3.2; 3.4]','(3.4; 3.6]','(3.6; 3.8]','(3.8; 4.0]','(4.0; 4.2]','(4.2; 4.4]','> 4.4'],[7,8,30,45,48,25,10,7]),
+ck:[['EP',g4.EP],['gl',7],['PC',chiQ(.95,7)],['p-value',1-chiC(g4.EP,7)]],
+st:[['Variable e hipótesis',R`X: tiempo de ciclo (min) de una operación. $H_0$: X ~ N(3.75, 0.35²). $H_1$: no.`],['pᵢ',R`Estandariza cada límite: $p_i=\Phi\left(\frac{b-3.75}{0.35}\right)-\Phi\left(\frac{a-3.75}{0.35}\right)$, primera clase desde −∞ y última hasta ∞.`],['Tabla',g4.html],['Decisión',R`Los parámetros los da el consultor ⇒ s = 0, gl = 8 − 1 = 7, PC = 14.067. EP = ${fmt(g4.EP,3)}, p-value = ${fmt(1-chiC(g4.EP,7),4)}.`+decide(false,'no hay evidencia para rechazar la afirmación del consultor.')]]},
+{t:'χ²',src:'Banco S14 · Punto 1',title:'Paquetes de Pedro: ¿Exponencial? (λ estimado)',
+en:R`<p>502 pedidos, tiempo promedio 10.3 h. Contraste que el tiempo de llegada es Exponencial, α = 5%.</p>`+ftab(lab5,[141,105,64,49,31,27,25,22,18,20]),
+ck:[['λ̂',1/10.3],['EP',g5.EP],['gl',8],['PC',chiQ(.95,8)]],
+st:[['Hipótesis',R`$H_0$: tiempo ~ Exponencial(λ). $H_1$: no.`],['Estimar λ',R`$\hat\lambda=1/\bar x=1/10.3=0.0971$ ⇒ <b>s = 1</b>. $p_i=e^{-\hat\lambda a}-e^{-\hat\lambda b}$.`],['Tabla',g5.html],['Decisión',R`gl = 10 − 1 − 1 = 8, PC = 15.507. EP = ${fmt(g5.EP,2)} (≈16.34 si redondeas pᵢ a 3 decimales, como en la solución de Excel) > 15.507.`+decide(true,'el tiempo de llegada de los paquetes NO se distribuye Exponencial (p-value ≈ 0.04).')]]},
+{t:'χ²',src:'Banco S14 · Punto 2',title:'Museo Nacional: ¿Exponencial(λ = 1/20)?',
+en:R`<p>455 tiempos entre llegadas (seg). Carlos afirma que siguen Exponencial(λ = 1/20). α = 10%.</p>`+ftab(lab6,[124,91,69,52,39,22,17,12,8,21]),
+ck:[['EP',g6.EP],['gl',9],['PC',chiQ(.9,9)],['p-value',1-chiC(g6.EP,9)]],
+st:[['Hipótesis',R`$H_0$: tiempo entre llegadas ~ Exp(1/20). $H_1$: no. EP ~ $\chi^2_{(m-s-1)}$`],['Tabla',g6.html],['Región de rechazo',R`λ viene dado ⇒ s = 0, gl = 10 − 0 − 1 = 9. Región de rechazo: EP > $\chi^2_{0.90,9}$ = 14.684 (cola derecha, área 0.10).`],['Interpretación',R`EP = ${fmt(g6.EP,2)} (≈9.81 con pᵢ redondeados) < 14.684.`+decide(false,'la afirmación de Carlos se sostiene: los tiempos se comportan como Exp(λ = 1/20).')]]},
+{t:'χ²',src:'Repaso S16 · Ej. 6',title:'Biblioteca: ¿Exponencial con media 14 min?',
+en:R`<p>140 datos, α = 0.025. Opciones: A) rechaza, EP 1.17; B) rechaza, EP 56.31; C) no rechaza, p-value 0.75982; D) no rechaza, p-value 0.2402; E) no rechaza, EP 0.4022.</p>`+ftab(['Menos de 10','Entre 10 y 25','Entre 25 y 45','45 o más'],[67,51,17,5]),
+ck:[['EP',g7.EP],['p-value',1-chiC(g7.EP,3)]],
+st:[['λ',R`Media 14 ⇒ λ = 1/14, dado ⇒ s = 0, gl = 3.`],['Tabla',g7.html],['Respuesta',R`EP = 1.17, p-value = 0.7598 > 0.025 ⇒ no se rechaza. <b>Respuesta C.</b>`]]},
+{t:'χ²',src:'Complementaria 14 · Punto 1 (Excel/R)',title:'Pantallas LED Sony: ¿vida útil Normal? (200 datos)',
+en:R`<p>Datos en “Datos Complementaria 14.xlsx”, hoja Punto 1. ¿Se acepta que la vida útil ~ N(μ, σ²) con α = 5%?</p>`,
+ck:[['x̄',89939.8],['s',5628.14]],
+st:[['Estimar',R`$\bar x=89\,939.8$ h, $s=5\,628.1$ h, mín 80 500, máx 100 000 ⇒ s = 2 parámetros estimados.`],['Clases',R`Con Sturges, $m=\lceil1+\log_2 200\rceil=9$ clases de igual ancho entre mín y máx (primera desde −∞, última hasta ∞). Observadas: 24, 28, 15, 19, 31, 25, 22, 15, 21.`],['Resultado',R`EP = 16.85, gl = 9 − 2 − 1 = 6, PC = 12.59, p-value = 0.0099. (Shapiro-Wilk: p ≈ 1×10⁻⁵.)`+decide(true,'no es correcto aceptar la afirmación: la vida útil no es Normal. El histograma es casi plano: una Uniforme se ajusta mejor (EP = 10.69 < 12.59).')+R`<p style="font-size:14px;color:var(--mute)">El EP exacto depende de las clases que elijas; la conclusión se mantiene.</p>`],['Código R',R`<pre>x <- read_excel("Datos Complementaria 14.xlsx", sheet = "Punto 1")[[2]]
+mu <- mean(x); s <- sd(x)
+cortes <- seq(min(x), max(x), length.out = 10)
+obs <- table(cut(x, cortes, include.lowest = TRUE))
+b <- cortes; b[1] <- -Inf; b[10] <- Inf
+p <- diff(pnorm(b, mu, s))
+EP <- sum((obs - 200*p)^2 / (200*p)); EP
+qchisq(0.95, 9 - 2 - 1); pchisq(EP, 6, lower.tail = FALSE)
+shapiro.test(x)</pre>`]]},
+{t:'χ²',src:'Complementaria 14 · Punto 2 (R)',title:'Pringle of Scotland: tiempo en la web y dinero gastado',
+en:R`<p>551 usuarios (hoja Punto 2). a) ¿Tiempo de permanencia ~ Uniforme? (α = 10%) b) ¿Dinero gastado ~ Normal? (α = 2%). Si no, ¿qué distribución se ajusta?</p>`,
+ck:[['EP (a)',7.784]],
+st:[['a) Tiempo',R`Rango 2.06 a 24.49 min. Uniforme[mín, máx], 10 clases iguales (pᵢ = 0.1, eᵢ = 55.1): EP = 7.78, gl = 10 − 2 − 1 = 7, PC = 12.02, p-value = 0.35. KS: p = 0.39.`+decide(false,'el tiempo de permanencia sí se puede modelar como Uniforme. Es la que mejor describe un histograma plano.')],['b) Dinero',R`x̄ = 346.5, s = 153.8, sesgo a la derecha. Shapiro-Wilk p = 3×10⁻¹⁰; KS normal p = 0.0006 < 0.02.`+decide(true,'el dinero gastado no es Normal.')+R`<p>Alternativas (KS): <b>Gamma</b> (forma ≈ 4.77, escala ≈ 72.7) p = 0.37 ✓; Lognormal p = 0.025 (pasa raspando con 2%); Weibull p = 0.011 ✗; Exponencial ✗. La Gamma es la que mejor se ajusta.</p>`],['Código R',R`<pre>library(fitdistrplus)
+f <- fitdist(dinero, "gamma"); gofstat(f)     # chi-cuadrado y KS
+ks.test(tiempo, "punif", min(tiempo), max(tiempo))
+shapiro.test(dinero)</pre>`]]},
+{t:'χ²',src:'Clase S14 · Punto 3',title:'Neumáticos: diferencia de proporciones',
+en:R`<p>$H_0:p_C-p_A=0$ vs $H_1:p_C-p_A<0$. Convencional: 150 de 370. Automatizado: 88 de 180. α = 0.05. Reporte estadístico crítico y p-value.</p>`,
+ck:[['Z',-1.8542],['z crítico',-1.6449],['p-value',0.03186]],
+st:[['Proporciones',R`$\hat p_C=150/370=0.4054$, $\hat p_A=88/180=0.4889$, $\hat p=238/550=0.4327$.`],['EP',R`$$Z=\frac{0.4054-0.4889}{\sqrt{0.4327(0.5673)\left(\frac1{370}+\frac1{180}\right)}}=-1.854$$`],['Decisión',R`Cola izquierda: crítico $-z_{0.95}=-1.645$. Z = −1.854 < −1.645; p-value = Φ(−1.854) = 0.0319 < 0.05.`+decide(true,'el sistema automatizado tiene mayor proporción de vehículos que terminan sin degradación crítica.')]]},
+/* ---------- RLS ---------- */
+{t:'RLS',src:'Ejercicios adicionales · 1',title:'Consumo energético de un Data Center',
+en:R`<p>n = 32, $\hat y=18.40+2.40X$, de($\hat\beta_1$) = 0.30, SCT = 141, SCE = 45. 1) t individual (α = 0.05). 2) SCR, F y R². 3) IC 95% para β₁ e interpretación.</p>`,
+ck:[['t',8],['SCR',96],['F',64],['R²',96/141],['IC inf',1.787],['IC sup',3.013]],
+st:[['t',R`gl = 32 − 2 = 30. $t=2.40/0.30=8$ > $t_{0.975,30}=2.042$ ⇒ rechazo: las horas pico son significativas.`],['ANOVA',R`SCR = 141 − 45 = 96. $F=\frac{96/1}{45/30}=64$. $R^2=96/141=0.681$: el 68.1% de la variabilidad del consumo se explica por las horas pico.`],['IC',R`$2.40\pm2.042(0.30)=[1.787;\,3.013]$. Por cada hora pico adicional, el consumo aumenta en promedio 2.40 MWh.`]]},
+{t:'RLS',src:'Ejercicios adicionales · 2',title:'Producción de miel y densidad floral',
+en:R`<p>n = 26, $\hat y=3.20+0.48X$, de($\hat\beta_1$) = 0.08, SCT = 120, MCE = 2. 1) Interprete β̂₁. 2) glE, SCE, SCR, R². 3) Prueba global con α = 0.01.</p>`,
+ck:[['glE',24],['SCE',48],['SCR',72],['R²',0.6],['F',36]],
+st:[['Interpretación',R`Por cada 1 000 flores/ha adicionales, la producción mensual de miel por colmena aumenta en promedio 0.48 litros.`],['ANOVA',R`glE = 26 − 2 = 24; SCE = 2 × 24 = 48; SCR = 120 − 48 = 72; R² = 0.60.`],['F',R`F = 72/2 = 36 > $F_{0.99;1,24}=7.823$ ⇒ modelo globalmente significativo.`]]},
+{t:'RLS',src:'Ejercicios adicionales · 3',title:'Gasto calórico en entrenamiento cardiovascular',
+en:R`<p>n = 42, β̂₀ = 25, β̂₁ = 8.50 (de 0.85), SCR = 4 500, SCE = 1 800. 1) Significancia con α = 0.05. 2) gl, SCT, R². 3) IC 95% para β₁.</p>`,
+ck:[['t',10],['SCT',6300],['R²',4500/6300],['IC inf',6.782],['IC sup',10.218]],
+st:[['t',R`gl = 40. t = 8.5/0.85 = 10 > 2.021 ⇒ significativa.`],['ANOVA',R`glR = 1, glE = 40, glT = 41. SCT = 6 300. R² = 0.714 (71.4%).`],['IC',R`$8.5\pm2.021(0.85)=[6.782;\,10.218]$ kcal/min.`]]},
+{t:'RLS',src:'Banco S15-16 · Punto 1',title:'Mariana: gastos vs ingresos (completar SPSS)',
+en:R`<p>51 meses. Complete (a)–(j): ANOVA con SCT = 4.530E11, F = 94.723; coeficientes: constante 116 585.922 (de 24 073.504, t = h), Ingresos 0.443 (de = i, t = 9.733, sig = j). Luego: b) significancia global, c) interpretación, d) modelo, e) gasto si ingreso = $900 000, f) R², g) IC 95% β₁.</p>`,
+ck:[['a) SCR',2.98557e11],['b) SCE',1.54443e11],['d) glE',49],['g) MCE',3.1519e9],['h) t',4.843],['i) de',0.04552],['R²',0.6591],['ŷ(900000)',515285.92],['IC inf',0.3515],['IC sup',0.5345]],
+st:[['gl',R`c = 1, d = 51 − 2 = 49, e = 50.`],['SCR y SCE',R`$F=\frac{SCR/1}{SCE/49}$ y $SCR+SCE=SCT$ ⇒ $SCE=\frac{4.53E11}{1+94.723/49}=1.544E11$ (b), SCR = 2.986E11 (a). f = MCR = 2.986E11, g = MCE = 3.152E9.`],['Coeficientes',R`h = 116 585.922 / 24 073.504 = 4.843. i = 0.443 / 9.733 = 0.0455. j = .000 (t muy grande).`],['b) Global',R`$H_0:\beta_1=0$. F = 94.723 > $F_{0.95;1,49}=4.04$, sig = .000 ⇒ modelo globalmente significativo.`],['c), d), e)',R`c) Por cada peso adicional de ingreso mensual, el gasto aumenta en promedio $0.443. d) $\widehat{Gasto}=116\,585.92+0.443\cdot Ingreso$. e) 116 585.92 + 0.443(900 000) = <b>$515 285.92</b>.`],['f), g)',R`f) R² = 2.986E11/4.53E11 = 0.659: los ingresos explican el 65.9% de la variabilidad del gasto. g) $0.443\pm2.0096(0.0455)=[0.352;\,0.534]$.`]]},
+{t:'RLS',src:'Banco S15-16 · Punto 2',title:'Camila: SO₂ vs número de fábricas',
+en:R`<p>38 ciudades, R = .802, SCT = 21 833.263, F = 64.740. Halle a) R², b) SCR, c) SCE, d–f) gl, g–h) MC, i) t constante (19.029; de 20.688), j) de de la pendiente (0.145; t = 8.046).</p>`,
+ck:[['a) R²',0.6426],['b) SCR',14031],['c) SCE',7802.2],['h) MCE',216.73],['i) t',0.92],['j) de',0.01802]],
+st:[['gl',R`d = 1, e = 38 − 2 = 36, f = 37.`],['Sumas',R`$SCE=\frac{21\,833.263}{1+64.74/36}=7\,802.2$, SCR = 14 031.0, g = MCR = 14 031.0, h = MCE = 216.73. a) R² = SCR/SCT = 0.643 (≈ .802²).`],['Coeficientes',R`i) t = 19.029/20.688 = 0.920. j) de = 0.145/8.046 = 0.0180. Verifica: 8.046² = 64.74 = F.`]]},
+{t:'RLS',src:'Complementaria 15 · Punto 1',title:'Publicidad y ganancias en zapatos',
+en:R`<p>n = 20, $\hat\sigma^2_\varepsilon=3.223$, $S_{XX}=5839.040$, $S_{XY}=3870.254$. Complete tabla de coeficientes (a–f) y ANOVA (a–h, con MCR = 1 156.991). Calcule R².</p>`,
+ck:[['β̂₁',0.6628],['de(β̂₁)',0.0235],['t',28.21],['SCE',58.014],['SCT',1215.005],['F',358.98],['R²',0.952]],
+st:[['β̂₁ y de',R`$\hat\beta_1=3870.254/5839.040=0.663$. $de=\sqrt{3.223/5839.040}=0.023$.`],['t, sig, IC',R`t = 0.663/0.023 = 28.21, sig = 0.000. IC: $0.663\pm t_{0.975,18}(0.023)$ = [0.613; 0.712]. Por cada millón adicional en publicidad, las ganancias aumentan en promedio 0.663 millones.`],['ANOVA',R`gl: 1, 18, 19. SCR = 1 156.991, SCE = 3.223 × 18 = 58.014, SCT = 1 215.005. F = 1 156.991/3.223 = 358.98, sig = 0.000 ⇒ globalmente significativo.`],['R²',R`R² = 1 156.991/1 215.005 = 0.952: la publicidad explica el 95.2% de la variabilidad de las ganancias.`]]},
+{t:'RLS',src:'Complementaria 15 · Punto 2 (R)',title:'Aguacate en Nashville: precio vs meses',
+en:R`<p>Datos_15.xlsx (24 meses). a) Modelo, b) estimar en R, c) supuestos, d) efecto de los meses, e) residuo para abril 2020 con precio real 2.42, f) supuesto fuerte.</p>`,
+ck:[['β̂₀',1.0987],['β̂₁',0.0488],['ŷ (abril 2020)',2.4643],['residuo',-0.0443]],
+st:[['a), b)',R`$Precio_i=\beta_0+\beta_1Mesest_i+\varepsilon_i$ (Y = precio promedio, X = meses desde la primera exportación). En R: <code>m <- lm(Precioprom ~ Mesest, data = d); summary(m)</code> ⇒ $\widehat{Precio}=1.0987+0.0488\,Mesest$, R² = 0.989, F = 1 980.`],['c), d)',R`Supuestos: X controlada, $E(\varepsilon)=0$, varianza constante, errores no correlacionados y normales. d) Cada mes adicional, el precio promedio sube en promedio 0.0488 USD (t = 44.5, significativo).`],['e) Residuo',R`Abril 2020 ⇒ Mesest = 28. $\hat y=1.0987+0.0488(28)=2.464$. $e=2.42-2.464=-0.044$.`],['f) Normalidad',R`<code>shapiro.test(residuals(m))</code>: p = 0.52 > 0.05 ⇒ no se rechaza normalidad: el supuesto fuerte se cumple.`]]},
+{t:'RLS',src:'Repaso S16 · Ej. 7',title:'Residuo en el sensor de presión',
+en:R`<p>$\widehat{Voltaje}=0.114+3.6178\cdot Presion$. Observación: presión 1.3124 psi, voltaje 4.6942 V. Calcule el residuo.</p>`,
+ck:[['residuo',4.6942-3.6178*1.3124-0.114]],
+st:[['Cálculo',R`$\hat y=0.114+3.6178(1.3124)=4.862$; $e=4.6942-4.862=-0.168$.`]]},
+/* ---------- RLM ---------- */
+{t:'RLM',src:'Clase S15 · Punto 1',title:'Nota vs horas de sueño y de estudio',
+en:R`<p>n = 50. SCR = 27.486, SCE = 17.302, SCT = 44.788. Constante 0.265 (0.337); sueño 0.201 (0.036); estudio 0.139 (0.018). Obs. 20: sueño 5.5, estudio 14.5, nota 3.27.</p>`,
+ck:[['glE',47],['MCR',13.743],['MCE',0.3681],['F',37.33],['ŷ₂₀',3.386],['e₂₀',-0.1155],['R²',0.6137]],
+st:[['a) Modelo',R`$Nota=\beta_0+\beta_1Sueño+\beta_2Estudio+\varepsilon$.`],['b), c), d) ANOVA y F',R`gl: 2, 47, 49. MCR = 13.743, MCE = 0.368. $F=37.33$ > $F_{0.90;2,47}=2.42$ ⇒ globalmente significativo con α = 0.1.`],['e), f) t',R`Estudio: t = 0.139/0.018 = 7.72 ✓. Con $t_{0.975,47}=2.012$: sueño (5.58) y estudio (7.72) significativas; la constante no (t = 0.786, sig 0.436).`],['g), h)',R`$\widehat{Nota}=0.265+0.201\,Sueño+0.139\,Estudio$. Obs 20: ŷ = 0.265 + 0.201(5.5) + 0.139(14.5) = 3.386; e = 3.27 − 3.386 = −0.116.`],['i), j), k)',R`i) Por cada hora adicional de sueño, la nota aumenta en promedio 0.201, manteniendo constantes las horas de estudio. j) R² = 27.486/44.788 = 0.614. k) Sueño: 0.201 ± 2.012(0.036) = [0.129; 0.273]. Estudio: 0.139 ± 2.012(0.018) = [0.103; 0.175].`]]},
+{t:'RLM',src:'Ejercicios adicionales · 4',title:'Tiempos de entrega en logística urbana',
+en:R`<p>n = 34, q = 3. β̂: 6.50 (2.60), 2.80 (0.40), 0.45 (0.30), 3.20 (0.64). SCR = 1 440, SCT = 1 800.</p>`,
+ck:[['F',40],['t (X₁)',7],['t (X₂)',1.5],['t (X₃)',5],['R²',0.8]],
+st:[['Modelo',R`$\hat y=6.50+2.80X_1+0.45X_2+3.20X_3$.`],['F',R`SCE = 360, glE = 30. F = (1440/3)/(360/30) = 40 > 2.922 ⇒ significativo.`],['t',R`Con $t_{0.975,30}=2.042$: distancia (7) y congestión (5) significativas; paquetes (1.5) no.`],['R² e interpretación',R`R² = 0.80. Cada unidad más de congestión aumenta el tiempo en promedio 3.2 min, manteniendo constantes distancia y paquetes.`]]},
+{t:'RLM',src:'Ejercicios adicionales · 5',title:'Resistencia del concreto',
+en:R`<p>n = 28, q = 2. β̂: 42 (5.25), 0.085 (0.017), −48 (6). R² = 0.76, SCE = 300.</p>`,
+ck:[['SCT',1250],['SCR',950],['F',39.583],['t (X₂)',-8],['IC inf',0.05],['IC sup',0.12]],
+st:[['SCT, SCR, F',R`SCT = 300/(1 − 0.76) = 1 250; SCR = 950. F = (950/2)/(300/25) = 39.58 > $F_{0.99;2,25}=5.568$.`],['t',R`t = −48/6 = −8; |−8| > 2.060 ⇒ la relación agua/cemento es significativa.`],['IC',R`0.085 ± 2.060(0.017) = [0.050; 0.120].`]]},
+{t:'RLM',src:'Banco S15-16 · Punto 3 (R)',title:'Niños del colegio Cerros: puntaje de salud',
+en:R`<p>Datos_niños.xlsx (30 niños). Puntaje ~ Edad + Peso + Altura + Deporte (0 = practica deporte, 1 = no). α = 5%.</p>`,
+ck:[['F',9.069],['R²',0.592],['ŷ₁₀',134.83],['e₁₀',14.47]],
+st:[['Salida de R',tbl(['','Estimate','Std. Error','t value','Pr(>|t|)'],[['(Intercept)','−25.852','48.459','−0.533','0.598'],['Edad','0.899','4.000','0.225','0.824'],['Peso','0.061','0.520','0.117','0.908'],['Altura','1.339','0.588','2.277','0.032'],['Deporte','25.319','5.313','4.765','0.0001']])+R`<p>R² = 0.592, F = 9.069 con 4 y 25 gl, p-value = 0.000114.</p>`],['a), b)',R`a) $H_0:\beta_1=\dots=\beta_4=0$. p-value 0.0001 < 0.05 ⇒ globalmente significativo. b) $H_0:\beta_j=0$: solo <b>Altura</b> (p = 0.032) y <b>Deporte</b> (p ≈ 0.0001) son significativas.`],['c), d)',R`$\widehat{Puntaje}=-25.85+0.899Edad+0.061Peso+1.339Altura+25.32Deporte$. Niño 10 (8 años, 23.5 kg, 113.6 cm, 0): ŷ = 134.83; e = 149.3 − 134.83 = 14.47.`],['e), f), g)',R`e) Cada coeficiente es el cambio esperado en el puntaje por una unidad de esa variable, con las demás constantes (ej. +1.339 por cm de altura). f) 59.2%. g) Deporte = 1 (no practica) suma 25.32 puntos: los que <b>no</b> hacen ejercicio tienen mayor puntaje (menos saludables).`]]},
+{t:'RLM',src:'Banco S15-16 · Punto 4 (R)',title:'Desplastifica Santa Marta: contenido de DDT',
+en:R`<p>Datos_Contaminacion.xlsx (38 obs.). DDT ~ Plástico + Icopor + Precipitación. α = 5%.</p>`,
+ck:[['β̂₀',21.24],['β̂ plástico',0.0824],['F',17.27],['R²',0.604]],
+st:[['a) Parámetros',tbl(['','Estimate','Std. Error','t','p'],[['(Intercept)','21.240','8.163','2.602','0.014'],['Plástico','0.0824','0.0156','5.266','<0.001'],['Icopor','−0.0562','0.0172','−3.267','0.002'],['Precipitación','0.1378','0.0417','3.306','0.002']])],['b), c) Global',R`$H_0:\beta_1=\beta_2=\beta_3=0$. F = 17.27 > $F_{0.95;3,34}=2.883$; p-value = 5.5×10⁻⁷ < 0.05 ⇒ modelo globalmente significativo. R² = 0.604.`],['d) Individual',R`Las tres variables tienen |t| > $t_{0.975,34}=2.032$ ⇒ todas significativas.`]]},
+{t:'RLM',src:'Repaso S16 · Ej. 8',title:'IC para el coeficiente de presión de llantas',
+en:R`<p>RLM con 4 variables, glE = 95. Presión de llantas: β̂ = 96.76, de = 30.56. IC 95%. Opciones: A [36.86; 156.66] B [36.09; 157.43] C [18.20; 175.32] D [46.00; 147.52] E [85.79; 107.73].</p>`,
+ck:[['IC inf',96.76-1.98525*30.56],['IC sup',96.76+1.98525*30.56]],
+st:[['Cálculo',R`$t_{0.975,95}=1.985$. 96.76 ± 1.985(30.56) = [36.09; 157.43]. <b>Respuesta B.</b>`]]},
+{t:'RLM',src:'Repaso S16 · Ej. 9',title:'Emprendimiento femenino OCDE: ANOVA',
+en:R`<p>n = 51 países, 6 variables. SCE = 950.177, SCT = 10 179.476. Complete SCR, gl, MC y F.</p>`,
+ck:[['SCR',9229.299],['glE',44],['MCR',1538.217],['MCE',21.595],['F',71.23]],
+st:[['Solución',R`SCR = 9 229.299. gl: 6, 44, 50. MCR = 1 538.217, MCE = 21.595, F = 71.23.`]]},
+/* ---------- Repaso IC ---------- */
+{t:'Repaso',src:'Repaso S16 · Ej. 1',title:'Tamaño de muestra para el grosor de láminas',
+en:R`<p>X ~ N(μ, σ² = 4²). ¿n mínimo para que, con 95%, μ esté a ±1 mm de la media muestral? A) 62 B) 44 C) 984 D) 8 E) 7</p>`,
+ck:[['n',62]],st:[['Cálculo',R`$1.96\cdot4/\sqrt n=1$ ⇒ $n=61.46$ ⇒ <b>n = 62 (A)</b>.`]]},
+{t:'Repaso',src:'Repaso S16 · Ej. 2',title:'IC para 3μₓ − 4μᵧ',
+en:R`<p>X ~ N(μₓ, 1), Y ~ N(μᵧ, 2). nₓ = 35, x̄ = 1.2; nᵧ = 24, ȳ = 0.8. IC 95% para 3μₓ − 4μᵧ.</p>`,
+ck:[['IC inf',-2.072],['IC sup',2.872]],st:[['Cálculo',R`$0.4\pm1.96\sqrt{\frac{9}{35}+\frac{32}{24}}=[-2.072;\,2.872]$.`]]},
+{t:'Repaso',src:'Repaso S16 · Ej. 3',title:'IC 90% para la varianza (baterías)',
+en:R`<p>n = 5, S² = 0.795. IC 90% para σ². a) [0.41; 2.99] b) [0.29; 2.78] c) [0.27; 3.58] d) [0.34; 4.47] e) [0.32; 3.09]</p>`,
+ck:[['IC inf',0.3352],['IC sup',4.474]],st:[['Cálculo',R`$\chi^2_{0.95,4}=9.49$, $\chi^2_{0.05,4}=0.711$. $[4(0.795)/9.49;\ 4(0.795)/0.711]=[0.34;\,4.47]$ ⇒ <b>d</b>.`]]},
+{t:'Repaso',src:'Repaso S16 · Ej. 4',title:'IC para σ²ₓ/σ²ᵧ (baterías AGM vs Gold)',
+en:R`<p>nₓ = 8, Sₓ² = 0.243; nᵧ = 10, Sᵧ² = 0.285. IC 95% para σ²ₓ/σ²ᵧ. a) [0.279; 5.657] b) [0.259; 3.135] c) [0.203; 4.112] d) [0.243; 4.922] e) [0.238; 4.823]</p>`,
+ck:[['IC inf',0.243/0.285*0.23826],['IC sup',0.243/0.285*4.8232]],st:[['Cálculo',R`$F_{9,7,0.025}=0.238$, $F_{9,7,0.975}=4.823$. $0.8526\times[0.238;\,4.823]=[0.203;\,4.112]$ ⇒ <b>c</b>.`]]},
+{t:'Repaso',src:'Repaso S16 · Ej. 5',title:'Prueba t: duración de baterías de celular',
+en:R`<p>n = 3, x̄ = 998, s = 10. $H_0:\mu=1000$ vs $H_1:\mu<1000$, α = 0.05. ¿p-value y conclusión?</p>`,
+ck:[['t',-0.3464],['p-value',0.381]],st:[['Cálculo',R`$t_2=\frac{998-1000}{10/\sqrt3}=-0.346$; crítico −2.92; p-value = 0.38 > 0.05 ⇒ no se rechaza. <b>Respuesta E.</b>`]]}
+];
+let done=new Set();try{done=new Set(JSON.parse(localStorage.getItem('exDone')||'[]'))}catch(e){}
+const saveD=()=>{try{localStorage.setItem('exDone',JSON.stringify([...done]))}catch(e){}};
+const exTags=['Todos','χ²','RLS','RLM','Repaso','Pendientes'];let exTag='Todos';
+$('#exFil').innerHTML=exTags.map(t=>`<button data-t="${t}">${t==='χ²'?'Bondad de ajuste χ²':t==='RLS'?'Regresión simple':t==='RLM'?'Regresión múltiple':t==='Repaso'?'Repaso IC y pruebas':t}</button>`).join('');
+function renderEx(){document.querySelectorAll('#exFil button').forEach(b=>b.classList.toggle('on',b.dataset.t===exTag));
+$('#exList').innerHTML=EX.map((e,i)=>({e,i})).filter(({e,i})=>exTag==='Todos'||(exTag==='Pendientes'?!done.has(i):e.t===exTag)).map(({e,i})=>`<details class="ex ${done.has(i)?'done':''}" data-i="${i}"><summary><span class="chip r">${e.t}</span><span class="chip">${e.src}</span><h3>${e.title}</h3></summary><div class="body">${e.en}
+<div class="checks">${e.ck.map((c,j)=>`<label>${c[0]}<input type="number" step="any" data-j="${j}"></label>`).join('')}<button class="vchk">Verificar</button><span class="vout"></span></div>
+${e.st.map(s=>`<div class="step"><button class="ghost">Ver: ${s[0]}</button><div class="ans">${s[1]}</div></div>`).join('')}
+<label style="flex-direction:row;display:flex;gap:8px;align-items:center;margin-top:10px;color:var(--ink)"><input type="checkbox" class="dchk" ${done.has(i)?'checked':''} style="width:22px;height:22px"> Lo resolví solo</label></div></details>`).join('');
+$('#exProg').textContent=`Resueltos: ${done.size} de ${EX.length}.`}
+$('#exFil').onclick=e=>{if(e.target.dataset.t){exTag=e.target.dataset.t;renderEx();tex($('#exList'))}};
+$('#exList').addEventListener('toggle',e=>{if(e.target.open)tex(e.target)},true);
+$('#exList').addEventListener('click',e=>{const st=e.target.closest('.step>button');if(st){st.parentElement.classList.toggle('show');tex(st.parentElement);return}
+if(e.target.classList.contains('vchk')){const d=e.target.closest('.ex'),ex=EX[+d.dataset.i];let ok=0,tot=0;d.querySelectorAll('.checks input').forEach(inp=>{if(inp.value==='')return;tot++;const v=ex.ck[+inp.dataset.j][1],u=+inp.value;const good=Math.abs(u-v)<=Math.max(Math.abs(v)*0.02,0.006);inp.classList.toggle('good',good);inp.classList.toggle('bad',!good);if(good)ok++});d.querySelector('.vout').textContent=tot?`${ok} de ${tot} correctas`:'Escribe al menos un valor';if(tot&&ok===ex.ck.length){done.add(+d.dataset.i);saveD();d.classList.add('done');d.querySelector('.dchk').checked=true;$('#exProg').textContent=`Resueltos: ${done.size} de ${EX.length}.`}}});
+$('#exList').addEventListener('change',e=>{if(e.target.classList.contains('dchk')){const i=+e.target.closest('.ex').dataset.i;e.target.checked?done.add(i):done.delete(i);saveD();e.target.closest('.ex').classList.toggle('done',e.target.checked);$('#exProg').textContent=`Resueltos: ${done.size} de ${EX.length}.`}});
+renderEx();
+
+/* ---------- mecanizar: ANOVA ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),r2=x=>Math.round(x*100)/100;
+let AN;const anKeys=[['SCR','glR','MCR','F','Fc'],['SCE','glE','MCE','',''],['SCT','glT','','','']];
+function newAn(){const n=ri(15,80),q=ri(1,5),k=q+1,SCT=r2(rnd(200,9000)),R2v=rnd(.3,.92),SCR=r2(SCT*R2v),SCE=r2(SCT-SCR);
+const v={SCR,SCE,SCT,glR:q,glE:n-k,glT:n-1,MCR:SCR/q,MCE:SCE/(n-k),F:(SCR/q)/(SCE/(n-k)),R2:SCR/SCT,Fc:fQ(.95,q,n-k)};
+const sc=ri(0,3);const giv=[['SCR','SCE'],['SCT','F'],['SCE','R2'],['MCR','MCE']][sc];AN={v,giv,n,q};
+$('#anGiven').innerHTML=`n = <b>${n}</b> observaciones, q = <b>${q}</b> variable${q>1?'s':''} explicativa${q>1?'s':''}. Te dan: ${giv.map(g=>`<b>${g==='R2'?'R²':g} = ${fmt(v[g],g==='F'||g==='R2'?4:2)}</b>`).join(' y ')}. Completa todo (incluido R² y el F crítico).`;
+const cell=key=>!key?'<td></td>':giv.includes(key)?`<td><b>${fmt(v[key],key==='F'?4:2)}</b></td>`:`<td><input type="number" step="any" data-k="${key}"></td>`;
+$('#anT').innerHTML=`<tr><th>Fuente</th><th>SC</th><th>gl</th><th>MC</th><th>F</th><th>F crítico</th></tr>`+['Regresión','Residuo','Total'].map((nm,r)=>`<tr><td>${nm}</td>${anKeys[r].map(cell).join('')}</tr>`).join('')+`<tr><td>R²</td>${cell('R2')}<td colspan="4"></td></tr>`;$('#anOut').innerHTML=''}
+$('#anChk').onclick=()=>{let ok=0,t=0;document.querySelectorAll('#anT input').forEach(i=>{t++;const v=AN.v[i.dataset.k],u=+i.value;const g=i.value!==''&&Math.abs(u-v)<=Math.max(Math.abs(v)*0.01,0.01);i.classList.toggle('good',g);i.classList.toggle('bad',!g);if(g)ok++});$('#anOut').innerHTML=`<p><b>${ok} de ${t}</b> celdas correctas.</p>`+(ok===t?decide(AN.v.F>AN.v.Fc,AN.v.F>AN.v.Fc?'F > F crítico: el modelo es globalmente significativo.':'F < F crítico: el modelo no es globalmente significativo.'):'')};
+$('#anSol').onclick=()=>{const v=AN.v,{n,q}=AN;document.querySelectorAll('#anT input').forEach(i=>{i.value=+v[i.dataset.k].toFixed(4);i.classList.remove('bad','good')});
+const how={0:'SCT = SCR + SCE.',1:`SCE = SCT / (1 + F·q/(n−k)) = ${fmt(v.SCT,2)} / (1 + ${fmt(v.F,4)}·${q}/${n-q-1}) = ${fmt(v.SCE,2)}; SCR = SCT − SCE.`,2:'SCT = SCE/(1 − R²); SCR = SCT − SCE.',3:'SCR = MCR·q; SCE = MCE·(n−k); SCT = SCR + SCE.'}[['SCR,SCE','SCT,F','SCE,R2','MCR,MCE'].indexOf(AN.giv.join())];
+$('#anOut').innerHTML=`<div class="note">gl: q = ${q}, n − k = ${n}−${q+1} = ${n-q-1}, n − 1 = ${n-1}. ${how} MCR = SCR/q, MCE = SCE/(n−k), F = MCR/MCE, R² = SCR/SCT. F crítico = F(0.95; ${q}, ${n-q-1}) = ${fmt(v.Fc,3)}.</div>`+decide(v.F>v.Fc,v.F>v.Fc?'modelo globalmente significativo.':'modelo no significativo.')};
+$('#anNew').onclick=newAn;newAn();
+
+/* ---------- mecanizar: χ² ---------- */
+let GF;function newGf(){const n=ri(6,20)*10,m=ri(4,6),a=[.1,.05,.025,.01][ri(0,3)];const kind=ri(0,2);let p,labels,desc,s=0;
+if(kind===0){const a0=ri(0,5)*2,w=ri(1,3);p=Array(m).fill(1/m);labels=[...Array(m)].map((_,i)=>`[${a0+i*w}, ${a0+(i+1)*w}]`);desc=`X ~ Uniforme[${a0}, ${a0+m*w}]`}
+else if(kind===1){const mu=ri(5,20),w=r2(mu/ri(2,4));const b=[0,...[...Array(m-1)].map((_,i)=>r2(w*(i+1))),Infinity];p=expP(b,1/mu);labels=b.slice(0,-1).map((x,i)=>`[${x}, ${isFinite(b[i+1])?b[i+1]:'∞'})`);desc=`X ~ Exponencial con media ${mu} (λ = 1/${mu})`}
+else{const mu=ri(40,60),sd=ri(4,10);const b=[-Infinity,...[...Array(m-1)].map((_,i)=>mu+sd*(i-(m-2)/2))],bb=[...b,Infinity];p=nrmP(bb,mu,sd);labels=bb.slice(0,-1).map((x,i)=>`${isFinite(x)?'('+fmt(x,1):'(−∞'}, ${isFinite(bb[i+1])?fmt(bb[i+1],1):'∞'}]`);desc=`X ~ Normal(μ = ${mu}, σ = ${sd})`}
+const tilt=[...Array(m)].map(()=>rnd(.6,1.4)*(Math.random()<.5?1:rnd(.85,1.15)));const q=p.map((x,i)=>x*(Math.random()<.5?1:tilt[i]));const sq=q.reduce((x,y)=>x+y,0);let o=q.map(x=>Math.round(n*x/sq));o[o.length-1]+=n-o.reduce((x,y)=>x+y,0);if(o[o.length-1]<0){o[o.length-1]=0}
+const N=o.reduce((x,y)=>x+y,0),e=p.map(x=>N*x),EP=o.reduce((acc,oi,i)=>acc+(oi-e[i])**2/e[i],0),gl=m-s-1,PC=chiQ(1-a,gl);GF={o,p,e,EP,gl,PC,pv:1-chiC(EP,gl),labels,a,N};
+$('#gfGiven').innerHTML=`<div class="note">n = <b>${N}</b>. $H_0$: ${desc} (parámetros dados ⇒ s = 0). α = <b>${a}</b>. Calcula pᵢ, eᵢ, EP, gl, PC y el p-value.</div>`;
+$('#gfT').innerHTML=`<tr><th>Clase</th><th>oᵢ</th><th>pᵢ</th><th>eᵢ</th></tr>`+o.map((oi,i)=>`<tr><td>${labels[i]}</td><td>${oi}</td><td><input type="number" step="any" data-k="p${i}"></td><td><input type="number" step="any" data-k="e${i}"></td></tr>`).join('');
+$('#gfC').innerHTML=['EP','gl','PC','p-value'].map(k=>`<label>${k}<input type="number" step="any" data-k="${k}"></label>`).join('');$('#gfOut').innerHTML='';tex($('#gfGiven'))}
+const gfVal=k=>k[0]==='p'&&k!=='p-value'?GF.p[+k.slice(1)]:k[0]==='e'&&k!=='EP'?GF.e[+k.slice(1)]:{EP:GF.EP,gl:GF.gl,PC:GF.PC,'p-value':GF.pv}[k];
+$('#gfChk').onclick=()=>{let ok=0,t=0;document.querySelectorAll('#gfT input,#gfC input').forEach(i=>{t++;const v=gfVal(i.dataset.k),g=i.value!==''&&Math.abs(+i.value-v)<=Math.max(Math.abs(v)*0.02,0.006);i.classList.toggle('good',g);i.classList.toggle('bad',!g);if(g)ok++});$('#gfOut').innerHTML=`<p><b>${ok} de ${t}</b> correctas.</p>`};
+$('#gfSol').onclick=()=>{const g=gofTable(GF.labels,GF.o,GF.p);$('#gfOut').innerHTML=g.html+`<p>gl = ${GF.p.length} − 0 − 1 = ${GF.gl}; PC = χ²(${1-GF.a}, ${GF.gl}) = ${fmt(GF.PC,3)}; p-value = ${fmt(GF.pv,4)}.</p>`+decide(GF.EP>GF.PC,GF.EP>GF.PC?'los datos no se ajustan a la distribución.':'no hay evidencia para decir que no se ajustan.')};
+$('#gfNew').onclick=newGf;newGf();
+
+/* ---------- mecanizar: t ---------- */
+let TC;function newTc(){const n=ri(15,90),q=ri(1,5),glE=n-q-1,se=r2(rnd(.05,3)),b=r2(se*rnd(-4,5)),a=[.1,.05,.01][ri(0,2)];const tc=tQ(1-a/2,glE),t=b/se;TC={t,tc,pv:2*(1-tC(Math.abs(t),glE)),lo:b-tc*se,hi:b+tc*se,glE,b,se,a};
+$('#tcGiven').innerHTML=`Modelo con n = <b>${n}</b> y q = <b>${q}</b> variables. Para una variable: β̂ = <b>${b}</b>, de(β̂) = <b>${se}</b>. α = <b>${a}</b>. Calcula gl del error, t, t crítico, p-value e IC ${Math.round((1-a)*100)}%.`;
+$('#tcC').innerHTML=[['glE','glE'],['t','t'],['t crítico','tc'],['p-value','pv'],['IC inf','lo'],['IC sup','hi']].map(([l,k])=>`<label>${l}<input type="number" step="any" data-k="${k}"></label>`).join('');$('#tcOut').innerHTML=''}
+$('#tcChk').onclick=()=>{let ok=0,t=0;document.querySelectorAll('#tcC input').forEach(i=>{t++;const v=TC[i.dataset.k],g=i.value!==''&&Math.abs(+i.value-v)<=Math.max(Math.abs(v)*0.02,0.006);i.classList.toggle('good',g);i.classList.toggle('bad',!g);if(g)ok++});$('#tcOut').innerHTML=`<p><b>${ok} de ${t}</b> correctas.</p>`};
+$('#tcSol').onclick=()=>{const T=TC,rej=Math.abs(T.t)>T.tc;$('#tcOut').innerHTML=`<div class="note">glE = n − q − 1 = ${T.glE}. t = ${T.b}/${T.se} = ${fmt(T.t,4)}. t crítico = t(${1-T.a/2}, ${T.glE}) = ${fmt(T.tc,4)}. p-value = 2P(t > |${fmt(T.t,3)}|) = ${fmt(T.pv,4)}. IC = ${T.b} ± ${fmt(T.tc,3)}·${T.se} = [${fmt(T.lo,4)}; ${fmt(T.hi,4)}].</div>`+decide(rej,rej?'la variable es significativa (el IC no contiene 0).':'la variable no es significativa (el IC contiene 0).')};
+$('#tcNew').onclick=newTc;newTc();
+
+/* ---------- tablas ---------- */
+function calc(){const v=id=>+$('#'+id).value;
+const k=v('k1'),a1=v('k1a');$('#k1o').innerHTML=`<div><small>χ²(1−α, gl)</small><span class="big">${fmt(chiQ(1-a1,k),4)}</span></div><div><small>P(χ² &gt; EP)</small><span class="big">${fmt(1-chiC(v('k1e'),k),5)}</span></div>`;
+const g=v('k2'),a2=v('k2a'),te=v('k2e');$('#k2o').innerHTML=`<div><small>t(1−α/2, gl)</small><span class="big">${fmt(tQ(1-a2/2,g),4)}</span></div><div><small>t(1−α, gl)</small><span class="big">${fmt(tQ(1-a2,g),4)}</span></div><div><small>2P(t &gt; |EP|)</small><span class="big">${fmt(2*(1-tC(Math.abs(te),g)),5)}</span></div><div><small>P(t &lt; EP)</small><span class="big">${fmt(tC(te,g),5)}</span></div>`;
+const d1=v('k3'),d2=v('k3b'),a3=v('k3a');$('#k3o').innerHTML=`<div><small>F(1−α; gl₁, gl₂)</small><span class="big">${fmt(fQ(1-a3,d1,d2),4)}</span></div><div><small>F(α; gl₁, gl₂)</small><span class="big">${fmt(fQ(a3,d1,d2),4)}</span></div><div><small>P(F &gt; EP)</small><span class="big">${fmt(1-fC(v('k3e'),d1,d2),5)}</span></div>`;
+const a4=v('k4a'),z=v('k4e');$('#k4o').innerHTML=`<div><small>z(1−α/2)</small><span class="big">${fmt(zQ(1-a4/2),4)}</span></div><div><small>z(1−α)</small><span class="big">${fmt(zQ(1-a4),4)}</span></div><div><small>Φ(z)</small><span class="big">${fmt(zC(z),5)}</span></div>`}
+document.querySelectorAll('#v-tablas input').forEach(i=>i.addEventListener('input',calc));calc();
+
+route();
+const mj=document.getElementById('mjx');mj.addEventListener('load',()=>{const w=()=>window.MathJax&&MathJax.typesetPromise?route():setTimeout(w,100);w()});
+}
+</script>
+</body>
+</html>
